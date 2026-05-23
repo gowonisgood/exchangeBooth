@@ -85,6 +85,11 @@ def init_state():
         "quiz2_photos": [],
         "sel1": set(),
         "sel2": set(),
+        "fb_photos": [],
+        "fb_sel": set(),
+        "fb_correct": set(),
+        "fb_next": "quiz2",
+        "fb_quiz_num": 1,
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -181,6 +186,87 @@ def photo_grid(photos: list, sel_key: str):
                     st.rerun()
 
 
+def feedback_grid(photos: list, sel: set, correct: set):
+    html = [f'<div style="display:grid;grid-template-columns:repeat({COLS},1fr);gap:0.4rem;margin:0;">']
+    for idx, (path, _) in enumerate(photos):
+        b64, ext = load_b64(path)
+        is_sel = idx in sel
+        is_ans = idx in correct
+
+        if is_sel and is_ans:
+            border, overlay, badge = "4px solid #28a745", "rgba(40,167,69,0.18)", "✓"
+            badge_color = "#28a745"
+        elif is_sel and not is_ans:
+            border, overlay, badge = "4px solid #DC3545", "rgba(220,53,69,0.18)", "✗"
+            badge_color = "#DC3545"
+        elif not is_sel and is_ans:
+            border, overlay, badge = "4px solid #FFA500", "rgba(255,165,0,0.18)", "!"
+            badge_color = "#FFA500"
+        else:
+            border, overlay, badge = "2px solid #ddd", "transparent", ""
+            badge_color = "transparent"
+
+        html.append(
+            f'<div style="position:relative;border:{border};border-radius:14px;overflow:hidden;">'
+            f'<img src="data:image/{ext};base64,{b64}" '
+            f'style="width:100%;height:20vh;min-height:110px;object-fit:contain;display:block;background:#fff;" />'
+            f'<div style="position:absolute;inset:0;background:{overlay};pointer-events:none;"></div>'
+            f'<div style="position:absolute;top:5px;right:8px;font-size:1.5em;font-weight:900;'
+            f'color:{badge_color};text-shadow:0 1px 4px rgba(0,0,0,0.25);">{badge}</div>'
+            f'</div>'
+        )
+    html.append('</div>')
+    st.markdown(''.join(html), unsafe_allow_html=True)
+
+
+def feedback_screen():
+    photos = st.session_state.fb_photos
+    sel = st.session_state.fb_sel
+    correct = st.session_state.fb_correct
+    next_screen = st.session_state.fb_next
+    quiz_num = st.session_state.fb_quiz_num
+
+    n_hit = len(sel & correct)
+    n_total = len(correct)
+    got_all = (sel == correct)
+
+    st.markdown(
+        f'<p style="text-align:center;color:#aaa;font-size:0.8em;margin:0 0 0.1em;">'
+        f"문제 {quiz_num} / 2 — 결과</p>",
+        unsafe_allow_html=True,
+    )
+
+    if got_all:
+        card_bg = "linear-gradient(135deg,#28a745,#20c05a)"
+        result_text = f"🎉 완벽! {n_total}명을 모두 맞췄어요! (+2점)"
+    else:
+        card_bg = "linear-gradient(135deg,#FF6B6B,#DC3545)"
+        result_text = f"😅 {n_total}명 중 <b>{n_hit}명</b> 맞췄어요 (+0점)"
+
+    st.markdown(
+        f'<div class="instruction-card" style="background:{card_bg};color:white;">'
+        f'{result_text}</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<p style="text-align:center;font-size:0.82em;color:#888;margin:0.1em 0;">'
+        '<span style="color:#28a745;font-weight:700;">✓ 정답</span> &nbsp;'
+        '<span style="color:#DC3545;font-weight:700;">✗ 오답</span> &nbsp;'
+        '<span style="color:#FFA500;font-weight:700;">! 놓친 정답</span>'
+        '</p>',
+        unsafe_allow_html=True,
+    )
+
+    feedback_grid(photos, sel, correct)
+
+    _, col, _ = st.columns([1, 2, 1])
+    with col:
+        label = "다음 문제 →" if next_screen == "quiz2" else "최종 결과 보기 🏆"
+        if st.button(label, use_container_width=True, type="primary"):
+            st.session_state.screen = next_screen
+            st.rerun()
+
+
 def reset_all():
     st.session_state.score = 0
     st.session_state.q1_score = 0
@@ -244,7 +330,12 @@ def quiz_screen(quiz_num: int, photos: list, sel_key: str, find_german: bool):
                 else:
                     st.session_state.q2_score = 2
                 st.session_state.score += 2
-            st.session_state.screen = "quiz2" if quiz_num == 1 else "result"
+            st.session_state.fb_photos = photos
+            st.session_state.fb_sel = set(st.session_state[sel_key])
+            st.session_state.fb_correct = correct
+            st.session_state.fb_next = "quiz2" if quiz_num == 1 else "result"
+            st.session_state.fb_quiz_num = quiz_num
+            st.session_state.screen = "feedback"
             st.rerun()
 
 
@@ -253,19 +344,19 @@ def result_screen():
     q1 = st.session_state.q1_score
     q2 = st.session_state.q2_score
 
-    st.markdown('<div class="page-title">🏆 최종 결과</div>', unsafe_allow_html=True)
+    st.markdown('<div class="page-title">최종 결과</div>', unsafe_allow_html=True)
     st.markdown('<div class="flag-bar"></div>', unsafe_allow_html=True)
 
     if total == 4:
-        color, emoji, msg = "#28a745", "🎉", "완벽해요! 진짜 독일 전문가!"
+        color, emoji, msg = "#28a745", "🎉", "모두 맞히셨네요!"
     elif total == 2:
-        color, emoji, msg = "#FFA500", "👍", "절반 성공! 한 번 더 도전해봐요!"
+        color, emoji, msg = "#FFA500", "👍", "절반 맞히셨어요!"
     else:
-        color, emoji, msg = "#DD0000", "😅", "아쉽지만 다음엔 더 잘할 수 있어요!"
+        color, emoji, msg = "#DD0000", "🤔", "많이 어려우셨죠?"
 
     st.markdown(
         f'<div style="text-align:center;background:{color}12;border:3px solid {color};'
-        f'border-radius:20px;padding:2em 3em;margin:1em auto;max-width:400px;">'
+        f'border-radius:20px;padding:1.6em 2em;margin:0.8em auto;max-width:480px;">'
         f'<div style="font-size:5em;font-weight:900;color:{color};line-height:1;">{total} / 4</div>'
         f'<div style="font-size:1.35em;font-weight:600;margin-top:0.4em;">{emoji} {msg}</div>'
         f'<div style="margin-top:0.8em;font-size:1em;color:#666;">'
@@ -274,7 +365,16 @@ def result_screen():
         unsafe_allow_html=True,
     )
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown(
+        '<div style="background:#f8f8f8;border-left:4px solid #FFCE00;border-radius:10px;'
+        'padding:1em 1.4em;margin:0.8em auto;max-width:700px;font-size:0.95em;color:#444;line-height:1.7;">'
+        '🌍 <b>알고 계셨나요?</b><br>'
+        '독일은 다양한 배경과 문화를 가진 사람들이 함께 사는 다문화 국가예요.<br>'
+        '외모만으로 국적을 판단하기는 어렵답니다. 이번 퀴즈가 그 점을 느끼는 계기가 되었으면 해요!'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
     _, col, _ = st.columns([1, 2, 1])
     with col:
         if st.button("🔄 다시 시작", use_container_width=True, type="primary"):
@@ -292,5 +392,7 @@ elif screen == "quiz1":
     quiz_screen(1, st.session_state.quiz1_photos, "sel1", True)
 elif screen == "quiz2":
     quiz_screen(2, st.session_state.quiz2_photos, "sel2", False)
+elif screen == "feedback":
+    feedback_screen()
 elif screen == "result":
     result_screen()
