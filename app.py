@@ -106,8 +106,10 @@ def prepare_quizzes():
     random.shuffle(q1)
     st.session_state.quiz1_photos = q1
 
-    g2 = random.sample(german, min(Q2_GERMAN, len(german)))
-    n2 = random.sample(non_german, min(Q2_NON_GERMAN, len(non_german)))
+    german_remaining = [p for p in german if p not in g1]
+    non_german_remaining = [p for p in non_german if p not in n1]
+    g2 = random.sample(german_remaining, min(Q2_GERMAN, len(german_remaining)))
+    n2 = random.sample(non_german_remaining, min(Q2_NON_GERMAN, len(non_german_remaining)))
     q2 = [(str(p), True) for p in g2] + [(str(p), False) for p in n2]
     random.shuffle(q2)
     st.session_state.quiz2_photos = q2
