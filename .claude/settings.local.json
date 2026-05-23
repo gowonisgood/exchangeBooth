@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(py -3.14 -m ouroboros setup --runtime claude 2>&1)",
+      "PowerShell(where.exe claude 2>$null; \\(Get-Command claude -ErrorAction SilentlyContinue\\).Source)",
+      "PowerShell(Get-ChildItem \"$env:LOCALAPPDATA\\\\Programs\" -Directory | Where-Object { $_.Name -match \"claude|anthropic\" } -ErrorAction SilentlyContinue; Get-ChildItem \"$env:APPDATA\" -Directory | Where-Object { $_.Name -match \"claude|anthropic\" } -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-ChildItem \"$env:APPDATA\\\\Claude\" | Select-Object Name, FullName)",
+      "PowerShell(Get-ChildItem -Path \"$env:APPDATA\\\\Claude\" -Force | Select-Object Name)",
+      "Bash(C:/Users/gowon/AppData/Local/Programs/Python/Python314/python.exe -m streamlit run app.py --server.headless true --server.port 8501)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8501)"
+    ]
+  }
+}
