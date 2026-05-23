@@ -5,11 +5,11 @@ from pathlib import Path
 
 GERMAN_DIR = Path("German")
 NON_GERMAN_DIR = Path("NonGerman")
-Q1_GERMAN = 4
-Q1_NON_GERMAN = 4
-Q2_GERMAN = 4
-Q2_NON_GERMAN = 4
-COLS = 4
+Q1_GERMAN = 2
+Q1_NON_GERMAN = 2
+Q2_GERMAN = 2
+Q2_NON_GERMAN = 2
+COLS = 2
 
 st.set_page_config(
     page_title="독일인 찾기 퀴즈",
@@ -143,8 +143,8 @@ def photo_grid(photos: list, sel_key: str):
             background-position: center !important;
             background-repeat: no-repeat !important;
             background-color: transparent !important;
-            height: 20vh !important;
-            min-height: 110px !important;
+            height: 36vh !important;
+            min-height: 160px !important;
             border: {border} !important;
             border-radius: 14px !important;
             color: transparent !important;
@@ -209,7 +209,7 @@ def feedback_grid(photos: list, sel: set, correct: set):
         html.append(
             f'<div style="position:relative;border:{border};border-radius:14px;overflow:hidden;">'
             f'<img src="data:image/{ext};base64,{b64}" '
-            f'style="width:100%;height:20vh;min-height:110px;object-fit:contain;display:block;background:#fff;" />'
+            f'style="width:100%;height:36vh;min-height:160px;object-fit:contain;display:block;background:#fff;" />'
             f'<div style="position:absolute;inset:0;background:{overlay};pointer-events:none;"></div>'
             f'<div style="position:absolute;top:5px;right:8px;font-size:1.5em;font-weight:900;'
             f'color:{badge_color};text-shadow:0 1px 4px rgba(0,0,0,0.25);">{badge}</div>'
